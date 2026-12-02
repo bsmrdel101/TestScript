@@ -53,6 +53,9 @@ export class Interpreter {
       case 'While':
         this.executeWhile(statement);
         break;
+      case 'For':
+        this.executeFor(statement);
+        break;
       case 'Assignment':
         this.executeAssignment(statement);
         break;
@@ -86,6 +89,20 @@ export class Interpreter {
   private executeWhile(statement: WhileStatement): void {
     while (this.boolean(this.evaluate(statement.conditional))) {
       this.executeBlock(statement.body);
+    }
+  }
+
+  private executeFor(statement: ForStatement): void {
+    if (statement.initializer) {
+      this.executeStatement(statement.initializer);
+    }
+
+    while (!statement.conditional || this.boolean(this.evaluate(statement.conditional))) {
+      this.executeBlock(statement.body);
+
+      if (statement.increment) {
+        this.executeAssignment(statement.increment);
+      }
     }
   }
 

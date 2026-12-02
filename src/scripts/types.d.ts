@@ -14,6 +14,7 @@ type Statement =
   | PrintStatement
   | IfStatement
   | WhileStatement
+  | ForStatement
   | AssignmentStatement;
 
 type PrimitiveValue = string | number | boolean | null;
@@ -45,6 +46,14 @@ interface IfStatement {
 interface WhileStatement {
   type: 'While'
   conditional: Expression
+  body: Statement[]
+}
+
+interface ForStatement {
+  type: 'For'
+  initializer?: VariableDeclaration | AssignmentStatement
+  conditional?: Expression
+  increment?: AssignmentStatement
   body: Statement[]
 }
 
@@ -158,6 +167,7 @@ type TokenType =
   | 'If'
   | 'Else'
   | 'While'
+  | 'For'
   | 'Conjunction'
   | 'Print'
   | 'Semicolon'

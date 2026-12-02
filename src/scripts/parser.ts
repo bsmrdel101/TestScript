@@ -112,6 +112,8 @@ class Parser {
         return this.parseIf();
       case 'While':
         return this.parseWhile();
+      case 'For':
+        return this.parseFor();
       case 'Identifier':
         return this.parseAssignment();
       default:
@@ -119,14 +121,17 @@ class Parser {
     }
   }
 
-  private parseVariable(): VariableDeclaration {
+  private parseVariable(consumeSemicolon = true): VariableDeclaration {
     this.expect('Var');
 
     const name = this.expect('Identifier').value;
     this.expect('Equals');
 
     const value = this.parseExpression();
-    this.expect('Semicolon');
+
+    if (consumeSemicolon) {
+      this.expect('Semicolon');
+    }
 
     return {
       type: 'Var',
@@ -150,7 +155,7 @@ class Parser {
     };
   }
 
-  private parseAssignment(): AssignmentStatement {
+  private parseAssignment(consumeSemicolon = true): AssignmentStatement {
     const name = this.expect('Identifier').value;
     const operator = this.advance();
     const assignmentOperators: Record<string, AssignmentOperator> = {
@@ -167,7 +172,10 @@ class Parser {
     }
 
     const value = this.parseExpression();
-    this.expect('Semicolon');
+
+    if (consumeSemicolon) {
+      this.expect('Semicolon');
+    }
 
     return {
       type: 'Assignment',
@@ -212,6 +220,49 @@ class Parser {
     return {
       type: 'While',
       conditional,
+      body
+    };
+  }
+
+  private parseFor(): ForStatement {
+    this.expect('For');
+    this.expect('LParen');
+
+    let initializer: VariableDeclaration | AssignmentStatement | undefined;
+
+    if (!this.check('Semicolon')) {
+      if (this.check('Var')) {
+        initializer = this.parseVariable(false);
+      } else {
+        initializer = this.parseAssignment(false);
+      }
+    }
+
+    this.expect('Semicolon');
+
+    let conditional: Expression | undefined;
+
+    if (!this.check('Semicolon')) {
+      conditional = this.parseExpression();
+    }
+
+    this.expect('Semicolon');
+
+    let increment: AssignmentStatement | undefined;
+
+    if (!this.check('RParen')) {
+      increment = this.parseAssignment(false);
+    }
+
+    this.expect('RParen');
+
+    const body = this.parseBlock();
+
+    return {
+      type: 'For',
+      initializer,
+      conditional,
+      increment,
       body
     };
   }

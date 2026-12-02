@@ -9,6 +9,7 @@ const KEYWORDS: Record<string, TokenType> = {
   if: 'If',
   else: 'Else',
   while: 'While',
+  for: 'For',
   event: 'Event',
   exit: 'Exit'
 };
