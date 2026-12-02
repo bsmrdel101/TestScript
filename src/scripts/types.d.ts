@@ -126,7 +126,7 @@ interface LogicalExpression {
 interface MemberExpression {
   type: 'MemberExpression'
   object: Expression
-  property: string
+  property: Expression
 }
 
 interface CallExpression {
@@ -153,6 +153,8 @@ type TokenType =
   | 'RParen'
   | 'LBrace'
   | 'RBrace'
+  | 'LBracket'
+  | 'RBracket'
   | 'If'
   | 'Else'
   | 'While'

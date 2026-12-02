@@ -214,22 +214,25 @@ export class Interpreter {
 
   private evaluateMember(expression: MemberExpression): Value {
     const object = this.evaluate(expression.object);
+    const property = this.evaluate(expression.property);
 
     if (object === null || typeof object !== 'object') {
-      throw new Error(`Cannot access property "${expression.property}" on ${typeof object}`);
+      throw new Error(`Cannot access property on ${typeof object}`);
     }
 
     if (Array.isArray(object)) {
-      const index = Number(expression.property);
-
-      if (!Number.isInteger(index) || index < 0) {
-        throw new Error(`Invalid array index: ${expression.property}`);
+      if (typeof property !== 'number' || !Number.isInteger(property) || property < 0) {
+        throw new Error(`Invalid array index: ${property}`);
       }
 
-      return object[index] ?? null;
+      return object[property] ?? null;
     }
 
-    return object[expression.property] ?? null;
+    if (typeof property !== 'string') {
+      throw new Error(`Object properties must be strings, got ${typeof property}`);
+    }
+
+    return object[property] ?? null;
   }
 
   private evaluateCall(expression: CallExpression): Value {

@@ -428,6 +428,23 @@ class Parser {
         expression = {
           type: 'MemberExpression',
           object: expression,
+          property: {
+            type: 'Literal',
+            value: property
+          }
+        };
+
+        continue;
+      }
+
+      if (this.match('LBracket')) {
+        const property = this.parseExpression();
+
+        this.expect('RBracket');
+
+        expression = {
+          type: 'MemberExpression',
+          object: expression,
           property
         };
 

@@ -79,6 +79,18 @@ const tokenize = (script: string): TokenList => {
       continue;
     }
 
+    if (char === '[') {
+      tokens.push(createToken('LBracket', char));
+      advance();
+      continue;
+    }
+
+    if (char === ']') {
+      tokens.push(createToken('RBracket', char));
+      advance();
+      continue;
+    }
+
     if (char === ';') {
       tokens.push(createToken('Semicolon', char));
       advance();
