@@ -15,7 +15,8 @@ type Statement =
   | IfStatement
   | WhileStatement
   | ForStatement
-  | AssignmentStatement;
+  | AssignmentStatement
+  | ExitStatement;
 
 type PrimitiveValue = string | number | boolean | null;
 
@@ -55,6 +56,10 @@ interface ForStatement {
   conditional?: Expression
   increment?: AssignmentStatement
   body: Statement[]
+}
+
+interface ExitStatement {
+  type: 'Exit'
 }
 
 type Trigger =

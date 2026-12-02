@@ -116,6 +116,8 @@ class Parser {
         return this.parseFor();
       case 'Identifier':
         return this.parseAssignment();
+      case 'Exit':
+        return this.parseExit();
       default:
         throw new Error(`Unexpected token: ${token.type}`);
     }
@@ -183,6 +185,15 @@ class Parser {
       operator: assignmentOperator,
       value
     };
+  }
+
+  private parseExit(): ExitStatement {
+    this.expect('Exit');
+    this.expect('LParen');
+    this.expect('RParen');
+    this.expect('Semicolon');
+
+    return { type: 'Exit' };
   }
 
   private parseIf(): IfStatement {

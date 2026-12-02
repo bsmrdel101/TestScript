@@ -1,6 +1,8 @@
 import { Environment } from "./environment";
 
 
+class ExitSignal extends Error {}
+
 export class Interpreter {
   private environment = new Environment();
 
@@ -16,6 +18,10 @@ export class Interpreter {
 
       if (onLoad) {
         this.executeBlock(onLoad.body);
+      }
+    } catch (error) {
+      if (!(error instanceof ExitSignal)) {
+        throw error;
       }
     } finally {
       this.environment = new Environment();
@@ -34,6 +40,10 @@ export class Interpreter {
 
       this.environment.set(event.parameter, ctx);
       this.executeBlock(event.body);
+    } catch (error) {
+      if (!(error instanceof ExitSignal)) {
+        throw error;
+      }
     } finally {
       this.environment = new Environment();
     }
@@ -58,6 +68,9 @@ export class Interpreter {
         break;
       case 'Assignment':
         this.executeAssignment(statement);
+        break;
+      case 'Exit':
+        this.executeExit(statement);
         break;
     }
   }
@@ -145,6 +158,10 @@ export class Interpreter {
         );
         break;
     }
+  }
+
+  private executeExit(statement: ExitStatement): void {
+    throw new ExitSignal();
   }
 
   private evaluate(expression: Expression): Value {
