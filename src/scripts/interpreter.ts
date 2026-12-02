@@ -69,6 +69,9 @@ export class Interpreter {
       case 'Assignment':
         this.executeAssignment(statement);
         break;
+      case 'Increment':
+        this.executeIncrement(statement);
+        break;
       case 'Exit':
         this.executeExit(statement);
         break;
@@ -114,7 +117,7 @@ export class Interpreter {
       this.executeBlock(statement.body);
 
       if (statement.increment) {
-        this.executeAssignment(statement.increment);
+        this.executeStatement(statement.increment);
       }
     }
   }
@@ -160,7 +163,16 @@ export class Interpreter {
     }
   }
 
-  private executeExit(statement: ExitStatement): void {
+  private executeIncrement(statement: IncrementStatement): void {
+    const current = this.numeric(this.environment.get(statement.name));
+
+    this.environment.set(
+      statement.name,
+      statement.operator === '++' ? current + 1 : current - 1
+    );
+  }
+
+  private executeExit(_: ExitStatement): void {
     throw new ExitSignal();
   }
 

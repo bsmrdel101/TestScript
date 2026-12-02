@@ -152,6 +152,18 @@ const tokenize = (script: string): TokenList => {
       continue;
     }
 
+    if (char === '+' && next() === '+') {
+      tokens.push(createToken('Increment', '++'));
+      position += 2;
+      continue;
+    }
+
+    if (char === '-' && next() === '-') {
+      tokens.push(createToken('Decrement', '--'));
+      position += 2;
+      continue;
+    }
+
     if (char === '+' && next() === '=') {
       tokens.push(createToken('PlusEquals', '+='));
       position += 2;

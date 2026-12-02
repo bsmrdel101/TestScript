@@ -16,6 +16,7 @@ type Statement =
   | WhileStatement
   | ForStatement
   | AssignmentStatement
+  | IncrementStatement
   | ExitStatement;
 
 type PrimitiveValue = string | number | boolean | null;
@@ -52,10 +53,16 @@ interface WhileStatement {
 
 interface ForStatement {
   type: 'For'
-  initializer?: VariableDeclaration | AssignmentStatement
+  initializer?: VariableDeclaration | AssignmentStatement | IncrementStatement
   conditional?: Expression
-  increment?: AssignmentStatement
+  increment?: AssignmentStatement | IncrementStatement
   body: Statement[]
+}
+
+interface IncrementStatement {
+  type: 'Increment'
+  name: string
+  operator: '++' | '--'
 }
 
 interface ExitStatement {
@@ -179,6 +186,8 @@ type TokenType =
   | 'Colon'
   | 'Comma'
   | 'Dot'
+  | 'Increment'
+  | 'Decrement'
   | 'PlusEquals'
   | 'MinusEquals'
   | 'TimesEquals'

@@ -115,7 +115,7 @@ class Parser {
       case 'For':
         return this.parseFor();
       case 'Identifier':
-        return this.parseAssignment();
+        return this.parseIdentifierStatement();
       case 'Exit':
         return this.parseExit();
       default:
@@ -157,8 +157,23 @@ class Parser {
     };
   }
 
-  private parseAssignment(consumeSemicolon = true): AssignmentStatement {
+  private parseIdentifierStatement(consumeSemicolon = true): AssignmentStatement | IncrementStatement {
     const name = this.expect('Identifier').value;
+
+    if (this.check('Increment') || this.check('Decrement')) {
+      const operator = this.advance();
+
+      if (consumeSemicolon) {
+        this.expect('Semicolon');
+      }
+
+      return {
+        type: 'Increment',
+        name,
+        operator: operator.value as '++' | '--'
+      };
+    }
+
     const operator = this.advance();
     const assignmentOperators: Record<string, AssignmentOperator> = {
       '=': '=',
@@ -169,6 +184,7 @@ class Parser {
     };
 
     const assignmentOperator = assignmentOperators[operator.value];
+
     if (!assignmentOperator) {
       throw new Error(`Invalid assignment operator: ${operator.value}`);
     }
@@ -239,13 +255,13 @@ class Parser {
     this.expect('For');
     this.expect('LParen');
 
-    let initializer: VariableDeclaration | AssignmentStatement | undefined;
+    let initializer: VariableDeclaration | AssignmentStatement | IncrementStatement | undefined;
 
     if (!this.check('Semicolon')) {
       if (this.check('Var')) {
         initializer = this.parseVariable(false);
       } else {
-        initializer = this.parseAssignment(false);
+        initializer = this.parseIdentifierStatement(false);
       }
     }
 
@@ -259,10 +275,10 @@ class Parser {
 
     this.expect('Semicolon');
 
-    let increment: AssignmentStatement | undefined;
+    let increment: AssignmentStatement | IncrementStatement | undefined;
 
     if (!this.check('RParen')) {
-      increment = this.parseAssignment(false);
+      increment = this.parseIdentifierStatement(false);
     }
 
     this.expect('RParen');
