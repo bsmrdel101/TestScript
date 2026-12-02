@@ -7,7 +7,7 @@ import { Interpreter } from './scripts/interpreter';
 import './style.css';
 import { ctx } from "./scripts/ctx";
 import { autocompletion, startCompletion } from "@codemirror/autocomplete";
-import { ctxCompletion, keywordCompletion, operatorCompletion, triggerCompletion } from "./scripts/completion";
+import { ctxCompletion, functionCompletion, keywordCompletion, operatorCompletion, triggerCompletion } from "./scripts/completion";
 
 interface ScriptTab {
   id: string;
@@ -77,7 +77,8 @@ const editor = new EditorView({
         ctxCompletion,
         triggerCompletion,
         keywordCompletion,
-        operatorCompletion
+        operatorCompletion,
+        functionCompletion
       ],
       activateOnTyping: true
     }),

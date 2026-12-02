@@ -2,12 +2,18 @@ import { Environment } from "./environment";
 
 
 class ExitSignal extends Error {}
+class ReturnSignal extends Error {
+  constructor(public value: Value) {
+    super();
+  }
+}
 
 export class Interpreter {
   private environment = new Environment();
 
   execute(program: Program): void {
     this.environment = new Environment();
+    this.registerFunctions(program.statements);
 
     try {
       for (const statement of program.statements) {
@@ -30,6 +36,7 @@ export class Interpreter {
 
   trigger(program: Program, trigger: Trigger, ctx: ObjectValue): void {
     this.environment = new Environment();
+    this.registerFunctions(program.statements);
 
     try {
       const event = program.events.get(trigger);
@@ -38,7 +45,7 @@ export class Interpreter {
         return;
       }
 
-      this.environment.set(event.parameter, ctx);
+      this.environment.define(event.parameter, ctx);
       this.executeBlock(event.body);
     } catch (error) {
       if (!(error instanceof ExitSignal)) {
@@ -46,6 +53,17 @@ export class Interpreter {
       }
     } finally {
       this.environment = new Environment();
+    }
+  }
+
+  private registerFunctions(statements: Statement[]): void {
+    for (const statement of statements) {
+      if (statement.type === 'Function') {
+        this.environment.defineFunction(statement.name, {
+          declaration: statement,
+          closure: this.environment
+        });
+      }
     }
   }
 
@@ -72,6 +90,16 @@ export class Interpreter {
       case 'Increment':
         this.executeIncrement(statement);
         break;
+      case 'Function':
+        this.environment.defineFunction(statement.name, {
+          declaration: statement,
+          closure: this.environment
+        });
+        break;
+      case 'Return':
+        throw new ReturnSignal(
+          statement.value ? this.evaluate(statement.value) : null
+        );
       case 'Exit':
         this.executeExit(statement);
         break;
@@ -84,7 +112,7 @@ export class Interpreter {
     }
 
     const value = this.evaluate(statement.value);
-    this.environment.set(statement.name, value);
+    this.environment.define(statement.name, value);
   }
 
   private executePrint(statement: PrintStatement): void {
@@ -109,22 +137,36 @@ export class Interpreter {
   }
 
   private executeFor(statement: ForStatement): void {
-    if (statement.initializer) {
-      this.executeStatement(statement.initializer);
-    }
+    const previousEnvironment = this.environment;
+    this.environment = new Environment(previousEnvironment);
 
-    while (!statement.conditional || this.boolean(this.evaluate(statement.conditional))) {
-      this.executeBlock(statement.body);
-
-      if (statement.increment) {
-        this.executeStatement(statement.increment);
+    try {
+      if (statement.initializer) {
+        this.executeStatement(statement.initializer);
       }
+
+      while (!statement.conditional || this.boolean(this.evaluate(statement.conditional))) {
+        this.executeBlock(statement.body);
+
+        if (statement.increment) {
+          this.executeStatement(statement.increment);
+        }
+      }
+    } finally {
+      this.environment = previousEnvironment;
     }
   }
 
   private executeBlock(statements: Statement[]): void {
-    for (const statement of statements) {
-      this.executeStatement(statement);
+    const previousEnvironment = this.environment;
+    this.environment = new Environment(previousEnvironment);
+
+    try {
+      for (const statement of statements) {
+        this.executeStatement(statement);
+      }
+    } finally {
+      this.environment = previousEnvironment;
     }
   }
 
@@ -134,28 +176,28 @@ export class Interpreter {
 
     switch (statement.operator) {
       case '=':
-        this.environment.set(statement.name, value);
+        this.environment.assign(statement.name, value);
         break;
       case '+=':
-        this.environment.set(
+        this.environment.assign(
           statement.name,
           this.numeric(current) + this.numeric(value)
         );
         break;
       case '-=':
-        this.environment.set(
+        this.environment.assign(
           statement.name,
           this.numeric(current) - this.numeric(value)
         );
         break;
       case '*=':
-        this.environment.set(
+        this.environment.assign(
           statement.name,
           this.numeric(current) * this.numeric(value)
         );
         break;
       case '/=':
-        this.environment.set(
+        this.environment.assign(
           statement.name,
           this.numeric(current) / this.numeric(value)
         );
@@ -166,7 +208,7 @@ export class Interpreter {
   private executeIncrement(statement: IncrementStatement): void {
     const current = this.numeric(this.environment.get(statement.name));
 
-    this.environment.set(
+    this.environment.assign(
       statement.name,
       statement.operator === '++' ? current + 1 : current - 1
     );
@@ -282,7 +324,41 @@ export class Interpreter {
   }
 
   private evaluateCall(expression: CallExpression): Value {
-    throw new Error('Function calls are not implemented');
+    if (expression.callee.type !== 'Variable') {
+      throw new Error('Only named function calls are supported');
+    }
+
+    const fn = this.environment.getFunction(expression.callee.name);
+    const declaration = fn.declaration;
+
+    if (expression.arguments.length !== declaration.parameters.length) {
+      throw new Error(`Function '${declaration.name}' expects ${declaration.parameters.length} arguments, received ${expression.arguments.length}`);
+    }
+
+    const args = expression.arguments.map((argument) => this.evaluate(argument));
+    const previousEnvironment = this.environment;
+    this.environment = new Environment(fn.closure);
+
+    try {
+      declaration.parameters.forEach((parameter, index) => {
+        this.environment.define(parameter, args[index]);
+      });
+
+      try {
+        for (const statement of declaration.body) {
+          this.executeStatement(statement);
+        }
+      } catch (error) {
+        if (error instanceof ReturnSignal) {
+          return error.value;
+        }
+        throw error;
+      }
+
+      return null;
+    } finally {
+      this.environment = previousEnvironment;
+    }
   }
 
   private numeric(value: Value): number {

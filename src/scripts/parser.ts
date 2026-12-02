@@ -116,6 +116,10 @@ class Parser {
         return this.parseFor();
       case 'Identifier':
         return this.parseIdentifierStatement();
+      case 'Fn':
+        return this.parseFunction();
+      case 'Return':
+        return this.parseReturn();
       case 'Exit':
         return this.parseExit();
       default:
@@ -199,6 +203,50 @@ class Parser {
       type: 'Assignment',
       name,
       operator: assignmentOperator,
+      value
+    };
+  }
+
+  private parseFunction(): FunctionDeclaration {
+    this.expect('Fn');
+
+    const name = this.expect('Identifier').value;
+
+    this.expect('LParen');
+
+    const parameters: string[] = [];
+
+    if (!this.check('RParen')) {
+      do {
+        parameters.push(this.expect('Identifier').value);
+      } while (this.match('Comma'));
+    }
+
+    this.expect('RParen');
+
+    const body = this.parseBlock();
+
+    return {
+      type: 'Function',
+      name,
+      parameters,
+      body
+    };
+  }
+
+  private parseReturn(): ReturnStatement {
+    this.expect('Return');
+
+    let value: Expression | undefined;
+
+    if (!this.check('Semicolon')) {
+      value = this.parseExpression();
+    }
+
+    this.expect('Semicolon');
+
+    return {
+      type: 'Return',
       value
     };
   }

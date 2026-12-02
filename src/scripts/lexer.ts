@@ -11,6 +11,8 @@ const KEYWORDS: Record<string, TokenType> = {
   while: 'While',
   for: 'For',
   event: 'Event',
+  fn: 'Fn',
+  return: 'Return',
   exit: 'Exit'
 };
 

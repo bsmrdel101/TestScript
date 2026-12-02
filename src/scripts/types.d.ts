@@ -17,6 +17,8 @@ type Statement =
   | ForStatement
   | AssignmentStatement
   | IncrementStatement
+  | FunctionDeclaration
+  | ReturnStatement
   | ExitStatement;
 
 type PrimitiveValue = string | number | boolean | null;
@@ -65,8 +67,25 @@ interface IncrementStatement {
   operator: '++' | '--'
 }
 
+interface FunctionDeclaration {
+  type: 'Function'
+  name: string
+  parameters: string[]
+  body: Statement[]
+}
+
+interface ReturnStatement {
+  type: 'Return'
+  value?: Expression
+}
+
 interface ExitStatement {
   type: 'Exit'
+}
+
+interface UserFunction {
+  declaration: FunctionDeclaration
+  closure: Environment
 }
 
 type Trigger =
@@ -193,6 +212,8 @@ type TokenType =
   | 'TimesEquals'
   | 'DivideEquals'
   | 'Exclamation'
+  | 'Fn'
+  | 'Return'
   | 'Exit'
   | 'Event';
 

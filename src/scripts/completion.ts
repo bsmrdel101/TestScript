@@ -9,6 +9,8 @@ const keywords: Completion[] = [
   { label: 'while', type: 'keyword', detail: 'While loop', apply: 'while () {\n\t\n}' },
   { label: 'for', type: 'keyword', detail: 'For loop', apply: 'for (var i = 0; i < 10; i++) {\n\t\n}' },
   { label: 'event', type: 'keyword', detail: 'Event handler', apply: 'event () {\n\t\n}' },
+  { label: 'fn', type: 'keyword', detail: 'Function declaration', apply: 'fn () {\n\t\n}' },
+  { label: 'return', type: 'keyword', detail: 'Return a value', apply: 'return ' },
   { label: 'exit', type: 'keyword', detail: 'Exit script execution', apply: 'exit;' },
   { label: 'print', type: 'function', detail: 'Print a value', apply: 'print();' },
   { label: 'true', type: 'constant' },
@@ -178,5 +180,36 @@ export const operatorCompletion = (context: CompletionContext): CompletionResult
   return {
     from: context.pos,
     options: operators
+  };
+};
+
+export const functionCompletion = (context: CompletionContext): CompletionResult | null => {
+  const word = context.matchBefore(/[A-Za-z_$]\w*$/);
+  if (!word) return null;
+
+  const source = context.state.doc.toString();
+  const regex = /\bfn\s+([A-Za-z_$]\w*)\s*\(([^)]*)\)/g;
+
+  const options: Completion[] = [];
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(source)) !== null) {
+    const parameters = match[2]
+      .split(',')
+      .map(parameter => parameter.trim())
+      .filter(Boolean);
+
+    options.push({
+      label: match[1],
+      type: "function",
+      detail: `(${parameters.join(", ")})`,
+      apply: `${match[1]}(${parameters.join(", ")})`
+    });
+  }
+
+  return {
+    from: word.from,
+    options,
+    validFor: /^[A-Za-z_$]\w*$/
   };
 };
