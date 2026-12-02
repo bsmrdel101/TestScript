@@ -2,28 +2,37 @@ import { Environment } from "./environment";
 
 
 export class Interpreter {
-  constructor(private readonly environment = new Environment()) {}
+  private environment = new Environment();
 
   execute(program: Program): void {
-    for (const statement of program.statements) {
-      this.executeStatement(statement);
-    }
+    this.environment = new Environment();
 
-    const onLoad = program.events.get('OnLoad');
+    try {
+      for (const statement of program.statements) {
+        this.executeStatement(statement);
+      }
 
-    if (onLoad) {
-      this.executeBlock(onLoad.body);
+      const onLoad = program.events.get('OnLoad');
+
+      if (onLoad) {
+        this.executeBlock(onLoad.body);
+      }
+    } finally {
+      this.environment = new Environment();
     }
   }
 
   trigger(program: Program, trigger: Trigger): void {
-    const event = program.events.get(trigger);
+    this.environment = new Environment();
 
-    if (!event) {
-      return;
+    try {
+      const event = program.events.get(trigger);
+      if (!event) return;
+
+      this.executeBlock(event.body);
+    } finally {
+      this.environment = new Environment();
     }
-
-    this.executeBlock(event.body);
   }
 
   private executeStatement(statement: Statement): void {

@@ -35,7 +35,6 @@ body {
 
 .cm-editor {
   width: 100%;
-  margin-top: 10rem;
   background-color: rgb(175, 175, 175);
   color: black;
 }
@@ -60,4 +59,96 @@ body {
 .save-btn {
   margin-top: 0.5rem;
   cursor: pointer;
+}
+
+.tabs-container {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid #444;
+}
+
+.program-tab,
+.new-tab-btn {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.program-tab.active {
+  border-bottom: 2px solid #4a9eff;
+  background: #333;
+}
+
+.program-tab:hover,
+.new-tab-btn:hover {
+  background: #444;
+}
+
+.new-tab-btn {
+  font-size: 18px;
+}
+
+.editor-container {
+  width: 100%;
+}
+
+.controls-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.program-tab-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.program-tab-menu-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 8px 6px;
+}
+
+.program-tab-menu-btn:hover {
+  background: #444;
+}
+
+.program-tab-menu {
+  display: none;
+  z-index: 10;
+  min-width: 120px;
+  background: #222;
+  border: 1px solid #444;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.program-tab-menu.visible {
+  display: flex;
+  flex-direction: column;
+}
+
+.program-tab-menu button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.program-tab-menu button:hover {
+  background: #444;
+}
+
+.program-tab-menu button:last-child {
+  color: #ff6b6b;
 }

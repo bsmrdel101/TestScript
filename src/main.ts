@@ -4,37 +4,253 @@ import { compile } from './scripts/lexer';
 import { Interpreter } from './scripts/interpreter';
 import './style.css';
 
-const interpreter = new Interpreter();
-const input = 'event OnLoad(ctx) {\n  var num1 = 5;\n  var num2 = 10 + num1;\n\n  print num1 + (num2 - 5) * 8;\n  print "Hello World";\n\n  if (num1 > ((2 + 1) * 2)) {\n    print true;\n  } else {\n    print false;\n  }\n}';
+interface ScriptTab {
+  id: string;
+  name: string;
+  source: string;
+}
 
-const loadPrograms = (): Program[] => {
-  const source = editor.state.doc.toString();
-  const result = compile(source);
-  
-  if (result.error || !result.program) {
-    console.error(result.error);
-    return [];
+interface SavedPrograms {
+  programs: ScriptTab[];
+  selectedId: string;
+}
+
+
+const STORAGE_KEY = 'mithril-programs';
+
+const interpreter = new Interpreter();
+
+const createProgram = (name: string): ScriptTab => ({
+  id: crypto.randomUUID(),
+  name,
+  source: ''
+});
+
+const loadPrograms = (): SavedPrograms => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+
+  if (saved) {
+    try {
+      const data = JSON.parse(saved) as SavedPrograms;
+
+      if (
+        Array.isArray(data.programs) &&
+        data.programs.length > 0 &&
+        data.programs.some(program => program.id === data.selectedId)
+      ) {
+        return data;
+      }
+    } catch (error) {
+      console.error('Failed to load saved programs', error);
+    }
   }
-  
-  return [result.program];
+
+  const program = {
+    ...createProgram('Program 1'),
+    source: 'event OnLoad(ctx) {\n\n}'
+  };
+
+  return {
+    programs: [program],
+    selectedId: program.id
+  };
 };
 
-const editor = new EditorView({
-  doc: input,
-  extensions: [basicSetup, javascript()],
-  parent: document.body
-});
-const programs: Program[] = loadPrograms();
+let savedPrograms = loadPrograms();
 
-document.getElementById('app')!.appendChild(editor.dom);
-document.getElementById('app')!.insertAdjacentHTML('beforeend', `
-  <button id="run-btn" class="run-btn">Run</button>
+const getSelectedProgram = () =>
+  savedPrograms.programs.find(program => program.id === savedPrograms.selectedId)!;
+
+const editor = new EditorView({
+  doc: getSelectedProgram().source,
+  extensions: [basicSetup, javascript()],
+  parent: document.createElement('div')
+});
+
+const app = document.getElementById('app')!;
+
+const tabsContainer = document.createElement('div');
+tabsContainer.className = 'tabs-container';
+
+const editorContainer = document.createElement('div');
+editorContainer.className = 'editor-container';
+
+editorContainer.appendChild(editor.dom);
+
+const controlsContainer = document.createElement('div');
+controlsContainer.className = 'controls-container';
+
+app.appendChild(tabsContainer);
+app.appendChild(editorContainer);
+app.appendChild(controlsContainer);
+
+const save = () => {
+  getSelectedProgram().source = editor.state.doc.toString();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(savedPrograms));
+};
+
+const renderTabs = () => {
+  tabsContainer.innerHTML = '';
+
+  savedPrograms.programs.forEach(program => {
+    const tabContainer = document.createElement('div');
+    tabContainer.className = 'program-tab-container';
+
+    const tab = document.createElement('button');
+    tab.className = `program-tab ${program.id === savedPrograms.selectedId ? 'active' : ''}`;
+    tab.textContent = program.name;
+
+    tab.addEventListener('click', () => {
+      if (program.id === savedPrograms.selectedId) return;
+
+      getSelectedProgram().source = editor.state.doc.toString();
+      savedPrograms.selectedId = program.id;
+
+      editor.dispatch({
+        changes: {
+          from: 0,
+          to: editor.state.doc.length,
+          insert: program.source
+        }
+      });
+
+      renderTabs();
+    });
+
+    const menuButton = document.createElement('button');
+    menuButton.className = 'program-tab-menu-btn';
+    menuButton.textContent = '⋮';
+
+    const menu = document.createElement('div');
+    menu.className = 'program-tab-menu';
+
+    const renameButton = document.createElement('button');
+    renameButton.textContent = 'Rename';
+
+    renameButton.addEventListener('click', () => {
+      const name = prompt('Enter a new program name:', program.name);
+
+      if (!name?.trim()) return;
+
+      program.name = name.trim();
+      save();
+      renderTabs();
+    });
+
+    const deleteButton = document.createElement('button');
+    deleteButton.textContent = 'Delete';
+
+    deleteButton.addEventListener('click', () => {
+      if (savedPrograms.programs.length === 1) {
+        alert('You must have at least one program.');
+        return;
+      }
+
+      if (!confirm(`Delete "${program.name}"?`)) return;
+
+      const index = savedPrograms.programs.findIndex(
+        item => item.id === program.id
+      );
+
+      savedPrograms.programs.splice(index, 1);
+
+      if (savedPrograms.selectedId === program.id) {
+        const nextProgram = savedPrograms.programs[
+          Math.max(0, index - 1)
+        ];
+
+        savedPrograms.selectedId = nextProgram.id;
+
+        editor.dispatch({
+          changes: {
+            from: 0,
+            to: editor.state.doc.length,
+            insert: nextProgram.source
+          }
+        });
+      }
+
+      save();
+      renderTabs();
+    });
+
+    menu.appendChild(renameButton);
+    menu.appendChild(deleteButton);
+
+    menuButton.addEventListener('click', event => {
+      event.stopPropagation();
+
+      const isOpen = menu.classList.contains('visible');
+
+      document.querySelectorAll('.program-tab-menu.visible').forEach(
+        element => element.classList.remove('visible')
+      );
+
+      if (!isOpen) {
+        menu.classList.add('visible');
+      }
+    });
+
+    tabContainer.appendChild(tab);
+    tabContainer.appendChild(menuButton);
+    tabContainer.appendChild(menu);
+
+    tabsContainer.appendChild(tabContainer);
+  });
+
+  const newTab = document.createElement('button');
+  newTab.className = 'new-tab-btn';
+  newTab.textContent = '+';
+
+  newTab.addEventListener('click', () => {
+    getSelectedProgram().source = editor.state.doc.toString();
+
+    const program = createProgram(
+      `Program ${savedPrograms.programs.length + 1}`
+    );
+
+    savedPrograms.programs.push(program);
+    savedPrograms.selectedId = program.id;
+
+    editor.dispatch({
+      changes: {
+        from: 0,
+        to: editor.state.doc.length,
+        insert: program.source
+      }
+    });
+
+    renderTabs();
+  });
+
+  tabsContainer.appendChild(newTab);
+};
+
+const trigger = (event: Trigger) => {
+  const result = compile(editor.state.doc.toString());
+
+  if (result.error || !result.program) {
+    console.error(result.error);
+    return;
+  }
+
+  interpreter.trigger(result.program, event);
+};
+
+controlsContainer.insertAdjacentHTML('beforeend', `
+  <button id="save-btn" class="run-btn">Save</button>
   |
-  <button id="after-roll" class="run-btn">AfterRoll</button>
+  <button class="run-btn event-btn">OnLoad</button>
+  <button class="run-btn event-btn">BeforeRoll</button>
+  <button class="run-btn event-btn">AfterRoll</button>
 `);
 
-document.getElementById('run-btn')!.addEventListener('click', () => {
-  programs.forEach((program) => {
-    interpreter.trigger(program, 'OnLoad');
+document.getElementById('save-btn')!.addEventListener('click', save);
+
+document.querySelectorAll('.event-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    trigger(btn.textContent as Trigger);
   });
 });
+
+renderTabs();

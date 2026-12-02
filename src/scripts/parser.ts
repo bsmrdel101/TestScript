@@ -137,8 +137,11 @@ class Parser {
 
   private parsePrint(): PrintStatement {
     this.expect('Print');
+    this.expect('LParen');
 
     const value = this.parseExpression();
+
+    this.expect('RParen');
     this.expect('Semicolon');
 
     return {
