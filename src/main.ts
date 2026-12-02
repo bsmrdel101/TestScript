@@ -6,6 +6,8 @@ import { compile } from './scripts/lexer';
 import { Interpreter } from './scripts/interpreter';
 import './style.css';
 import { ctx } from "./scripts/ctx";
+import { autocompletion, startCompletion } from "@codemirror/autocomplete";
+import { ctxCompletion, keywordCompletion, operatorCompletion, triggerCompletion } from "./scripts/completion";
 
 interface ScriptTab {
   id: string;
@@ -66,7 +68,34 @@ const getSelectedProgram = () =>
 
 const editor = new EditorView({
   doc: getSelectedProgram().source,
-  extensions: [basicSetup, javascript(), keymap.of([indentWithTab])],
+  extensions: [
+    basicSetup,
+    javascript(),
+    keymap.of([indentWithTab]),
+    autocompletion({
+      override: [
+        ctxCompletion,
+        triggerCompletion,
+        keywordCompletion,
+        operatorCompletion
+      ],
+      activateOnTyping: true
+    }),
+    EditorView.updateListener.of(update => {
+      if (!update.docChanged) return;
+
+      const transaction = update.transactions.find(transaction =>
+        transaction.newDoc.sliceString(
+          update.state.selection.main.head - 1,
+          update.state.selection.main.head
+        ) === '.'
+      );
+
+      if (transaction) {
+        startCompletion(update.view);
+      }
+    })
+  ],
   parent: document.createElement('div')
 });
 
