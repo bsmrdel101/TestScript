@@ -223,15 +223,14 @@ class Parser {
     if (!isTrigger(trigger)) {
       throw new Error(`Unknown event trigger: ${trigger}`);
     }
-    
+
     this.expect('LParen');
-    this.parseExpression();
+    const parameter = this.expect('Identifier').value;
     this.expect('RParen');
 
-    const ctx = { player: { id: 1, name: 'BEAN', hp: 10 } };
     const body = this.parseBlock();
 
-    return { trigger, ctx, body };
+    return { trigger, parameter, body };
   }
 
   private parseBlock(): Statement[] {

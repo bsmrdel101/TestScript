@@ -5,7 +5,7 @@ interface Program {
 
 interface EventHandler {
   trigger: Trigger
-  ctx: ObjectValue
+  parameter: string
   body: Statement[]
 }
 
@@ -22,7 +22,7 @@ type ObjectValue = {
   [key: string]: Value
 };
 
-type Value = PrimitiveValue | ObjectValue;
+type Value = PrimitiveValue | ObjectValue | Value[];
 
 interface VariableDeclaration {
   type: 'Var'

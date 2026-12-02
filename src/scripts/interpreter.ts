@@ -22,13 +22,17 @@ export class Interpreter {
     }
   }
 
-  trigger(program: Program, trigger: Trigger): void {
+  trigger(program: Program, trigger: Trigger, ctx: ObjectValue): void {
     this.environment = new Environment();
 
     try {
       const event = program.events.get(trigger);
-      if (!event) return;
 
+      if (!event) {
+        return;
+      }
+
+      this.environment.set(event.parameter, ctx);
       this.executeBlock(event.body);
     } finally {
       this.environment = new Environment();
@@ -213,6 +217,16 @@ export class Interpreter {
 
     if (object === null || typeof object !== 'object') {
       throw new Error(`Cannot access property "${expression.property}" on ${typeof object}`);
+    }
+
+    if (Array.isArray(object)) {
+      const index = Number(expression.property);
+
+      if (!Number.isInteger(index) || index < 0) {
+        throw new Error(`Invalid array index: ${expression.property}`);
+      }
+
+      return object[index] ?? null;
     }
 
     return object[expression.property] ?? null;

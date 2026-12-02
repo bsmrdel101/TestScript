@@ -1,8 +1,11 @@
 import { basicSetup, EditorView } from "codemirror";
+import { keymap } from "@codemirror/view";
+import { indentWithTab } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
 import { compile } from './scripts/lexer';
 import { Interpreter } from './scripts/interpreter';
 import './style.css';
+import { ctx } from "./scripts/ctx";
 
 interface ScriptTab {
   id: string;
@@ -36,7 +39,7 @@ const loadPrograms = (): SavedPrograms => {
       if (
         Array.isArray(data.programs) &&
         data.programs.length > 0 &&
-        data.programs.some(program => program.id === data.selectedId)
+        data.programs.some((program) => program.id === data.selectedId)
       ) {
         return data;
       }
@@ -63,7 +66,7 @@ const getSelectedProgram = () =>
 
 const editor = new EditorView({
   doc: getSelectedProgram().source,
-  extensions: [basicSetup, javascript()],
+  extensions: [basicSetup, javascript(), keymap.of([indentWithTab])],
   parent: document.createElement('div')
 });
 
@@ -228,13 +231,15 @@ const renderTabs = () => {
 
 const trigger = (event: Trigger) => {
   const result = compile(editor.state.doc.toString());
+  const eventCtx = ctx[event];
 
+  if (!eventCtx) return;
   if (result.error || !result.program) {
     console.error(result.error);
     return;
   }
 
-  interpreter.trigger(result.program, event);
+  interpreter.trigger(result.program, event, eventCtx);
 };
 
 controlsContainer.insertAdjacentHTML('beforeend', `
