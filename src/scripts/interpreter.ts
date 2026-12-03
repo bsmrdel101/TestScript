@@ -8,6 +8,11 @@ class ReturnSignal extends Error {
   }
 }
 
+type MemberReference =
+  | { object: ObjectValue; property: string }
+  | { object: Value[]; property: number };
+
+
 export class Interpreter {
   private environment = new Environment();
 
@@ -171,37 +176,37 @@ export class Interpreter {
   }
 
   private executeAssignment(statement: AssignmentStatement): void {
-    const current = this.environment.get(statement.name);
-    const value = this.evaluate(statement.value);
+    if (statement.target.type === 'Variable') {
+      const current = this.environment.get(statement.target.name);
+      const value = this.evaluate(statement.value);
+      this.environment.assign(
+        statement.target.name,
+        this.applyAssignment(statement.operator, current, value)
+      );
+      return;
+    }
 
-    switch (statement.operator) {
+    const reference = this.memberReference(statement.target);
+    const current = this.readMember(reference);
+    const value = this.evaluate(statement.value);
+    this.writeMember(
+      reference,
+      this.applyAssignment(statement.operator, current, value)
+    );
+  }
+
+  private applyAssignment(operator: AssignmentOperator, current: Value, value: Value): Value {
+    switch (operator) {
       case '=':
-        this.environment.assign(statement.name, value);
-        break;
+        return value;
       case '+=':
-        this.environment.assign(
-          statement.name,
-          this.numeric(current) + this.numeric(value)
-        );
-        break;
+        return this.numeric(current) + this.numeric(value);
       case '-=':
-        this.environment.assign(
-          statement.name,
-          this.numeric(current) - this.numeric(value)
-        );
-        break;
+        return this.numeric(current) - this.numeric(value);
       case '*=':
-        this.environment.assign(
-          statement.name,
-          this.numeric(current) * this.numeric(value)
-        );
-        break;
+        return this.numeric(current) * this.numeric(value);
       case '/=':
-        this.environment.assign(
-          statement.name,
-          this.numeric(current) / this.numeric(value)
-        );
-        break;
+        return this.numeric(current) / this.numeric(value);
     }
   }
 
@@ -234,6 +239,8 @@ export class Interpreter {
         return this.evaluateLogical(expression);
       case 'MemberExpression':
         return this.evaluateMember(expression);
+      case 'ObjectLiteral':
+        return this.evaluateObjectLiteral(expression);
       case 'CallExpression':
         return this.evaluateCall(expression);
     }
@@ -301,6 +308,20 @@ export class Interpreter {
   }
 
   private evaluateMember(expression: MemberExpression): Value {
+    return this.readMember(this.memberReference(expression));
+  }
+
+  private evaluateObjectLiteral(expression: ObjectLiteralExpression): ObjectValue {
+    const object: ObjectValue = Object.create(null);
+
+    for (const property of expression.properties) {
+      object[property.key] = this.evaluate(property.value);
+    }
+
+    return object;
+  }
+
+  private memberReference(expression: MemberExpression): MemberReference {
     const object = this.evaluate(expression.object);
     const property = this.evaluate(expression.property);
 
@@ -313,14 +334,47 @@ export class Interpreter {
         throw new Error(`Invalid array index: ${property}`);
       }
 
-      return object[property] ?? null;
+      return { object, property };
     }
 
     if (typeof property !== 'string') {
       throw new Error(`Object properties must be strings, got ${typeof property}`);
     }
 
-    return object[property] ?? null;
+    return { object, property };
+  }
+
+  private readMember(reference: MemberReference): Value {
+    if (Array.isArray(reference.object)) {
+      if (typeof reference.property !== 'number') {
+        throw new Error('Array properties must be numeric');
+      }
+
+      return reference.object[reference.property] ?? null;
+    }
+
+    if (typeof reference.property !== 'string') {
+      throw new Error('Object properties must be strings');
+    }
+
+    return reference.object[reference.property] ?? null;
+  }
+
+  private writeMember(reference: MemberReference, value: Value): void {
+    if (Array.isArray(reference.object)) {
+      if (typeof reference.property !== 'number') {
+        throw new Error('Array properties must be numeric');
+      }
+
+      reference.object[reference.property] = value;
+      return;
+    }
+
+    if (typeof reference.property !== 'string') {
+      throw new Error('Object properties must be strings');
+    }
+
+    reference.object[reference.property] = value;
   }
 
   private evaluateCall(expression: CallExpression): Value {

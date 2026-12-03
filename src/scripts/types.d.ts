@@ -106,7 +106,7 @@ type Trigger =
 
 interface AssignmentStatement {
   type: 'Assignment'
-  name: string
+  target: VariableExpression | MemberExpression
   operator: AssignmentOperator
   value: Expression
 }
@@ -124,6 +124,7 @@ type Expression =
   | ComparisonExpression
   | LogicalExpression
   | MemberExpression
+  | ObjectLiteralExpression
   | CallExpression;
 
 interface LiteralExpression {
@@ -167,6 +168,16 @@ interface MemberExpression {
   type: 'MemberExpression'
   object: Expression
   property: Expression
+}
+
+interface ObjectLiteralExpression {
+  type: 'ObjectLiteral'
+  properties: ObjectProperty[]
+}
+
+interface ObjectProperty {
+  key: string
+  value: Expression
 }
 
 interface CallExpression {

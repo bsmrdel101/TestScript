@@ -178,6 +178,39 @@ class Parser {
       };
     }
 
+    let target: VariableExpression | MemberExpression = {
+      type: 'Variable',
+      name
+    };
+
+    while (true) {
+      if (this.match('Dot')) {
+        target = {
+          type: 'MemberExpression',
+          object: target,
+          property: {
+            type: 'Literal',
+            value: this.expect('Identifier').value
+          }
+        };
+        continue;
+      }
+
+      if (this.match('LBracket')) {
+        const property = this.parseExpression();
+        this.expect('RBracket');
+
+        target = {
+          type: 'MemberExpression',
+          object: target,
+          property
+        };
+        continue;
+      }
+
+      break;
+    }
+
     const operator = this.advance();
     const assignmentOperators: Record<string, AssignmentOperator> = {
       '=': '=',
@@ -201,7 +234,7 @@ class Parser {
 
     return {
       type: 'Assignment',
-      name,
+      target,
       operator: assignmentOperator,
       value
     };
@@ -635,6 +668,32 @@ class Parser {
         const expression = this.parseExpression();
         this.expect('RParen');
         return expression;
+      }
+
+      case 'LBrace': {
+        const properties: ObjectProperty[] = [];
+
+        while (!this.check('RBrace')) {
+          const key = this.advance();
+
+          if (key.type !== 'Identifier' && key.type !== 'String') {
+            throw new Error(`Expected object property name, got ${key.type}`);
+          }
+
+          this.expect('Colon');
+          const value = this.parseExpression();
+          properties.push({ key: key.value, value });
+
+          if (!this.match('Comma')) {
+            break;
+          }
+        }
+
+        this.expect('RBrace');
+        return {
+          type: 'ObjectLiteral',
+          properties
+        };
       }
 
       default:
